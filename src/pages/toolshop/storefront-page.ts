@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export class StorefrontPage {
   constructor(private readonly page: Page) {}
@@ -16,7 +16,17 @@ export class StorefrontPage {
 
   async searchFor(query: string) {
     await this.searchInput.fill(query);
-    await this.page.getByTestId('search-submit').click();
+    const [response] = await Promise.all([
+      this.page.waitForResponse((candidate) =>
+        new URL(candidate.url()).pathname === '/products/search' &&
+        candidate.request().method() !== 'OPTIONS',
+      ),
+      this.page.getByTestId('search-submit').click(),
+    ]);
+
+    expect(response.ok(), `Toolshop search returned HTTP ${response.status()}`).toBe(true);
+    const { total }: { total: number } = await response.json();
+    await expect(this.page.getByText(`${total} products found for '${query}'`, { exact: true })).toBeVisible();
   }
 
   productLink(name: string) {
