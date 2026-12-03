@@ -1,20 +1,42 @@
-import { test, expect } from '@playwright/test';
+import { formatUsd, pliers } from '../../src/data/toolshop/catalog-data';
+import { expect, test } from '../fixtures/toolshop';
 
-// Requirement 1 — Search and cart.
-// Replace this skeleton with your TC01 implementation (see SUBMISSION.md → Exercise 1.1).
-//
-// Note on AI usage (required if you used AI):
-// AI-ADJUSTMENT: <what you had to fix manually from the AI suggestion, and why>
+// AI-ADJUSTMENT: The live detail span contains the numeric price. Compare currency-formatted values in the cart.
+// Student review: add any manual adjustment you personally made before submission.
+test('TC01 - search for Pliers and verify the cart', async ({ page, storefront, checkout, product }) => {
+  const unitPrice = formatUsd(product.price);
 
-test.describe('Cart', () => {
-  test.fixme('TC01 - user can search a product and add it to the cart', async ({ page }) => {
-    await test.step('Precondition: home page is loaded', async () => {
-      await page.goto('/');
-      // TODO: assertion proving the page loaded
-    });
+  await test.step('Find the exact catalog product through search', async () => {
+    await storefront.open();
+    await expect(storefront.searchInput).toBeVisible();
+    await storefront.searchFor(pliers.query);
+    await expect(storefront.searchCaption).toHaveText(`Searched for: ${pliers.query}`);
 
-    // TODO: search, open the product, add it to the cart
-    // TODO: validate product, quantity and price in the cart
-    expect(true).toBe(true);
+    const productLink = storefront.productLink(product.name);
+    await expect(productLink).toHaveCount(1);
+    await productLink.click();
+    await expect(page).toHaveURL(new RegExp(`/product/${product.id}$`));
+    await expect(storefront.productName).toHaveText(product.name);
+    await expect(storefront.unitPrice).toHaveText(unitPrice.slice(1));
+    await expect(storefront.quantity).toHaveValue(String(pliers.quantity));
+  });
+
+  await test.step('Add it and verify item, quantity, price, and totals', async () => {
+    const cartResponse = await storefront.addToCart();
+    expect(cartResponse.ok(), `Toolshop cart write returned HTTP ${cartResponse.status()}`).toBe(true);
+    await expect(storefront.cartQuantity).toHaveText(String(pliers.quantity));
+    await storefront.openCart();
+
+    await expect(page).toHaveURL(/\/checkout$/);
+    await expect(checkout.productTitles).toHaveCount(1);
+
+    const row = checkout.productRow(product.name);
+    const total = formatUsd(product.price * pliers.quantity);
+
+    await expect(row.getByTestId('product-title')).toHaveText(product.name);
+    await expect(row.getByTestId('product-quantity')).toHaveValue(String(pliers.quantity));
+    await expect(row.getByTestId('product-price')).toHaveText(unitPrice);
+    await expect(row.getByTestId('line-price')).toHaveText(total);
+    await expect(checkout.cartTotal).toHaveText(total);
   });
 });
