@@ -5,7 +5,7 @@
 | Student | Nicolas Moron |
 | Date | 2026-12-03 |
 | Branch | `exam/moron-nicolas` |
-| Pull Request | Scheduled for 09:52 Bolivia time |
+| Pull Request | https://github.com/anaelince/toolshop-exam-base/pull/3 |
 | AI tool(s) used | OpenAI Codex |
 | Guide prompt used | Adapted the Specify and Automate workflow documented in `practice_playwright`. |
 
