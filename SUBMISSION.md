@@ -166,66 +166,25 @@ Codex made these adjustments during live verification. Nicolas provided the upda
 
 ## Theory section (complementary)
 
-Answer in your own words, 2 to 5 lines per question. Where it applies, use an example from the
-initial script or from your implementation.
+**T1. Auto-waiting.** Playwright waits for one matching element that is visible, stable, enabled, able to receive the click, and outside inert content. I check the cart badge separately because the cart can update after the click.
 
-**T1. Auto-waiting.** Which checks (*actionability checks*) does Playwright run before executing
-a `click()`? Why does that make `waitForTimeout()` unnecessary?
+**T2. Web-first assertions.** `textContent()` reads the current text once. `toHaveText('1')` keeps checking until the badge updates or the assertion times out.
 
-> Answer:
+**T3. Locators.** I'd use `getByRole('button', { name: 'Add to cart' })` first, then `getByTestId('add-to-cart')`, `locator('.card').first()`, and finally `locator('//div[3]/button')`. Role and test ID are more stable. I use scoped CSS or XPath when those options are unavailable.
 
-**T2. Web-first assertions.** What is the difference between
-`expect(await locator.textContent()).toBe('1')` and `await expect(locator).toHaveText('1')`?
-Which one reduces flakiness, and why?
+**T4. Strict mode.** A click needs one match. The old selector matched both Search and Filters, so I switched to `getByTestId('search-submit')`.
 
-> Answer:
+**T5. Network vs. UI.** I'd use `waitForResponse()` to check whether the cart POST succeeded. I'd use a UI assertion to check that the customer can see the invoice number.
 
-**T3. Locators.** Rank from most to least recommended and justify:
-`locator('.card').first()` · `getByRole('button', { name: 'Add to cart' })` ·
-`getByTestId('add-to-cart')` · `locator('//div[3]/button')`.
-When is it acceptable to use CSS or XPath?
+**T6. Page Objects.** A Page Object holds locators and actions. I keep business checks in the spec. If the cart row markup changes, I can update `CheckoutPage` once for both tests.
 
-> Answer:
+**T7. Fixtures.** A fixture sets up only the tests that ask for it. A cart fixture could create a fresh cart, give its ID to the test, and delete it in `finally`.
 
-**T4. Strict mode.** What is a *strict mode violation* in Playwright? Explain why it happens when
-running the initial script and how you fixed it.
+**T8. Independence and data.** Workers sharing an account can affect each other's sessions or profile, and a shared cart would mix up items. I use a fresh context, read credentials from `.env`, and look up the exact product's current price through the catalog API.
 
-> Answer:
+**T9. API setup.** I'd create a fresh cart with `POST /carts` and add the exact product with `POST /carts/{cartId}`. I'd still check sign-in, billing, payment, and the visible invoice confirmation in the browser.
 
-**T5. Network vs. UI synchronization.** When would you use `page.waitForResponse()` and when a
-UI assertion (`toBeVisible`, `toHaveURL`, `toHaveCount`)? Give an example in Toolshop.
-
-> Answer:
-
-**T6. Page Object Model.** What should a Page Object contain and what should it not contain (for
-example, assertions)? What concrete benefit does it give if the cart UI changes?
-
-> Answer:
-
-**T7. Fixtures.** What advantage do Playwright *fixtures* have over `beforeEach`/`afterEach`?
-Describe a fixture with *setup* and *teardown* that would be useful for these tests (for example,
-for the cart).
-
-> Answer:
-
-**T8. Independence and test data.** Everyone uses the same `customer@…` account and tests run in
-parallel (`fullyParallel: true`). What risk does this create for the cart and the checkout? Why
-should the expected price and the credentials not be *hardcoded* in the test, and where would you
-get the expected price from deterministically?
-
-> Answer:
-
-**T9. API for setup.** How would you use the Toolshop API (Swagger) to make TC02 faster and more
-stable? Which part of the flow must still be validated through the UI?
-
-> Answer:
-
-**T10. Responsible AI usage.** Name two risks of accepting AI-generated automation code without
-review, and how you detected or mitigated them in this exam.
-
-> Answer:
-
----
+**T10. AI review.** AI can guess the wrong locator or settle for a check that misses the real requirement. I checked the locators in Chromium and verified the cart price and invoice confirmation directly.
 
 ## Final comments
 
