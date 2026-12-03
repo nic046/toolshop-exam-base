@@ -2,17 +2,12 @@
 
 | Field | Value |
 |---|---|
-| Student | `<full name>` |
-| Date | `<YYYY-MM-DD>` |
-| Branch | `exam/<lastname>-<firstname>` |
-| Pull Request | `<URL of the PR to anaelince/toolshop-exam-base>` |
-| AI tool(s) used | `<none / Claude / Copilot / ChatGPT / Kiro …>` |
-| Guide prompt used | `<none / Guide Prompt 1 / Guide Prompt 2 / both>` |
-
-> Complete **every** section. Delete the `<...>` placeholder text.
-> Anything not in this file or in the repository is not graded.
-
----
+| Student | Nicolas Moron |
+| Date | 2026-12-03 |
+| Branch | `exam/moron-nicolas` |
+| Pull Request | Scheduled for 09:52 Bolivia time |
+| AI tool(s) used | OpenAI Codex |
+| Guide prompt used | Adapted the Specify and Automate workflow documented in `practice_playwright`. |
 
 ## Exercise 1 — Test analysis and design (45%)
 
@@ -95,63 +90,79 @@ Failure at tests/legacy/initial-script.spec.ts:10
 
 ### 2.1 Solution proposal (20%)
 
-One row per problem in table 1.2 (same ID).
-
-| ID | Recommended technical solution | Playwright API / technique | Where it is applied (file:line) |
+| ID | Recommended technical solution | Playwright API / technique | Where it is applied |
 |---|---|---|---|
-| P01 | `<how you solve it>` | `<e.g. getByPlaceholder, expect().toBeVisible(), waitForResponse>` | `<tests/cart/TC01-...spec.ts:NN>` |
-| P02 | | | |
-| P03 | | | |
-| P04 | | | |
-| P05 | | | |
-| P06 | | | |
-| P07 | | | |
-| P08 | | | |
+| P01 | Open the store using relative `/` and inherit the configured base URL. | `page.goto('/')` | `src/pages/toolshop/storefront-page.ts:14` |
+| P02 | Assert the search control is visible immediately after navigation. | `toBeVisible()` | `tests/cart/TC01-search-and-add-to-cart.spec.ts:11` |
+| P03 | Target the dedicated search field. | `getByTestId('search-query')` | `src/pages/toolshop/storefront-page.ts:6` |
+| P04 | Target the dedicated submit control and configure `data-test` as the test ID. | `getByTestId('search-submit')` | `src/pages/toolshop/storefront-page.ts:24` |
+| P05 | Wait for the search response and its result count before checking the caption and unique product link. | `waitForResponse()`, `toBeVisible()` and `toHaveCount(1)` | `src/pages/toolshop/storefront-page.ts:17` |
+| P06 | Scope a link to the exact product name and check it is unique. | `getByRole('link').filter({ has: ... })` | `src/pages/toolshop/storefront-page.ts:32` |
+| P07 | Check the product route, title, displayed detail price, and initial quantity. | `toHaveURL()`, `toHaveText()`, `toHaveValue()` | `tests/cart/TC01-search-and-add-to-cart.spec.ts:18` |
+| P08 | Wait for the exact product name and let the Add to cart click auto-wait for actionability. | Web-first assertion and locator action | `tests/cart/TC01-search-and-add-to-cart.spec.ts:19` |
+| P09 | Use the application's dedicated add-to-cart test ID. | `getByTestId('add-to-cart')` | `src/pages/toolshop/storefront-page.ts:47` |
+| P10 | Wait for the cart POST response and the expected badge count through an auto-retrying assertion. | `waitForResponse()` and `toHaveText()` | `tests/cart/TC01-search-and-add-to-cart.spec.ts:25` |
+| P11 | Use the published cart quantity test ID. | `getByTestId('cart-quantity')` | `src/pages/toolshop/storefront-page.ts:11` |
+| P12 | Assert directly against the live locator. | `await expect(locator).toHaveText(...)` | `tests/cart/TC01-search-and-add-to-cart.spec.ts:26` |
+| P13 | Check one exact row, its quantity, its independent API-derived price and line total, and the cart total. | Scoped row locators and web-first assertions | `tests/cart/TC01-search-and-add-to-cart.spec.ts:30` |
+| P14 | Add an independent full checkout with a generated invoice-number assertion. | Test-scoped context and UI assertions | `tests/checkout/TC02-checkout-authenticated-user.spec.ts:11` |
+| P15 | Centralize reusable UI interactions and test data, and label scenario steps in specs. | Page Objects, typed data, fixtures, and `test.step()` | `tests/fixtures/toolshop.ts:13` |
+| P16 | Name the scenario data and fetch the exact item with an explicit stock precondition. | Catalog API request and test-scoped fixture | `src/api/toolshop/catalog-api.ts:11` |
 
-**Design decisions** (folder structure, Page Objects, fixtures, data and credential handling):
+**Design decisions**
 
-- `<decision and justification>`
-- `<decision and justification>`
+- `docs/test-cases/toolshop/` and `docs/course/evidence/` follow the practice project's case and prompt evidence layout. `evidence/` contains the exam's HTML report screenshot.
+- `src/pages/toolshop/` holds storefront and checkout selectors and actions. The specs own the business assertions. The runner allows 60 seconds per test and 10 seconds per assertion for the public demo's network variability. `tests/fixtures/toolshop.ts` supplies the Page Objects and resolves the exact product independently for each test.
+- `src/data/toolshop/` holds the product and simulated billing data. `src/config/toolshop-env.ts` reads the API origin and credentials. `src/api/toolshop/` reads the catalog to provide the independent price.
+- Each test gets an isolated browser context. TC02 creates its own cart and signs in through the wizard. Its retries are disabled because a failure after confirmation could otherwise create another demo invoice.
 
 ### 2.2 Functional implementation (35%)
 
 | TC | Spec file | Status |
 |---|---|---|
-| TC01 | `tests/cart/TC01-search-and-add-to-cart.spec.ts` | `<passes / fails>` |
-| TC02 | `tests/checkout/TC02-checkout-authenticated-user.spec.ts` | `<passes / fails>` |
+| TC01 | `tests/cart/TC01-search-and-add-to-cart.spec.ts` | Passed in Chromium |
+| TC02 | `tests/checkout/TC02-checkout-authenticated-user.spec.ts` | Passed in Chromium |
 
-**Implementation checklist** (mark with `x`):
+**Implementation checklist**
 
-- [ ] No `waitForTimeout` in my code
-- [ ] `getByTestId` / `getByRole` / `getByLabel` / `getByPlaceholder` locators (CSS only when justified with a comment)
-- [ ] Web-first assertions (`await expect(locator)...`) — no `expect(await ...textContent())`
-- [ ] TC01 validates **product, quantity and price** in the cart
-- [ ] TC02 reaches the **order confirmation** and validates it
-- [ ] After every navigation I assert that the page loaded
-- [ ] Credentials read from `.env` / `process.env`, not written in code
-- [ ] Tests are independent (each one can run on its own)
-- [ ] `npm run typecheck` with no errors
+- [x] No `waitForTimeout` in the new implementation
+- [x] `getByTestId`, role and text locators
+- [x] Web-first UI assertions
+- [x] TC01 validates product, quantity, and price in the cart
+- [x] TC02 checks the order confirmation and invoice number
+- [x] Page or wizard state asserted after navigation
+- [x] Credentials read from the local environment
+- [x] Each test creates its own cart and runs independently
+- [x] `npm run typecheck` passes
 
-**Execution evidence** (`npx playwright test tests/cart tests/checkout`):
+**Execution evidence** (`npx playwright test tests/cart tests/checkout`)
 
 ```text
-<paste the full command output here — it must show the tests passing>
+◇ injected env (4) from .env
+
+Running 2 tests using 2 workers
+
+◇ injected env (0) from .env
+◇ injected env (0) from .env
+  ok 1 [chromium] › tests\cart\TC01-search-and-add-to-cart.spec.ts:6:1 › TC01 - search for Pliers and verify the cart (16.4s)
+  ok 2 [chromium] › tests\checkout\TC02-checkout-authenticated-user.spec.ts:11:1 › TC02 - signed-in customer can complete checkout (23.6s)
+
+  2 passed (24.4s)
 ```
 
-HTML report: screenshot in `evidence/report.png` — [ ] included
+HTML report screenshot included in [evidence/report.png](evidence/report.png).
+
+[Live Toolshop screenshots](docs/course/evidence/toolshop-final/run2-automate.md#live-screenshots) show search, cart, payment, and invoice confirmation. [TS-01](docs/course/evidence/toolshop-final/bug-report-checkout-confirmation.md) documents an intermittent checkout failure. [TS-02](docs/course/evidence/toolshop-final/bug-report-stale-search.md) documents stale search results.
 
 ### AI usage — manual adjustments
 
-In addition to the `// AI-ADJUSTMENT:` comment in each spec, summarize here:
-
-| # | What the AI suggested | What was wrong / why it did not work | What you adjusted manually |
+| # | Initial suggestion | Live evidence | Adjustment during local verification |
 |---|---|---|---|
-| 1 | `<...>` | `<...>` | `<...>` |
-| 2 | | | |
+| 1 | Compare the product detail span and cart to the same USD display string. | The detail span contained `12.01`. The cart displayed `$12.01`. | Compare each control against the API price in its own display format. |
+| 2 | Wait only for the authenticated checkout message. | The shared exam account produced an explicit lockout alert. | Wait for either authenticated progress or the login alert, then assert that the error is hidden so failures show the application message. Use a dedicated demo customer for live verification. |
+| 3 | Read the invoice number using the span ID shown in upstream source. | The deployed confirmation showed the invoice number in text but exposed no matching span ID. | Assert the full confirmation text and generated invoice number. |
 
-<!-- If you did not use AI, write: "No AI was used." -->
-
----
+Codex made these adjustments during live verification. Nicolas provided the updated demo customer data for the follow-up run.
 
 ## Theory section (complementary)
 
@@ -216,6 +227,6 @@ review, and how you detected or mitigated them in this exam.
 
 ---
 
-## Final comments (optional)
+## Final comments
 
-`<known limitations, improvements you would make with more time, difficulties you faced>`
+The public shared exam account returned a lockout message. The verified runs used a working demo customer supplied through the ignored local `.env`. Each successful checkout produces a demo invoice and the customer UI does not expose invoice deletion.

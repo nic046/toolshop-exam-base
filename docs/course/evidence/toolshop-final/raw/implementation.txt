@@ -1,0 +1,10 @@
+◇ injected env (4) from .env
+
+Running 2 tests using 2 workers
+
+◇ injected env (0) from .env
+◇ injected env (0) from .env
+  ok 1 [chromium] › tests\cart\TC01-search-and-add-to-cart.spec.ts:6:1 › TC01 - search for Pliers and verify the cart (16.4s)
+  ok 2 [chromium] › tests\checkout\TC02-checkout-authenticated-user.spec.ts:11:1 › TC02 - signed-in customer can complete checkout (23.6s)
+
+  2 passed (24.4s)
