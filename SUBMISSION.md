@@ -61,26 +61,35 @@
 
 ### 1.2 Initial script audit (25%)
 
-List **each** problem separately. Categories: Selector · Synchronization · Assertion · Coverage · Configuration · Structure/Maintainability.
-
-| ID | Line(s) | Category | Problem found | Why it can make the test fail (risk) | Severity (High/Medium/Low) |
+| ID | Line(s) | Category | Problem found | Risk | Severity |
 |---|---|---|---|---|---|
-| P01 | `<n>` | `<category>` | `<what is wrong>` | `<concrete consequence>` | `<...>` |
-| P02 | | | | | |
-| P03 | | | | | |
-| P04 | | | | | |
-| P05 | | | | | |
-| P06 | | | | | |
-| P07 | | | | | |
-| P08 | | | | | |
+| P01 | 8 | Configuration | The absolute URL bypasses the configured baseURL. | The test can silently run against the public site when staging or a local environment is selected. | Medium |
+| P02 | 8–9 | Synchronization | Navigation has no check that the storefront has initialized. | The document can load before Angular displays the search control, or it can show an error page. | Medium |
+| P03 | 9 | Selector | `input.form-control` targets a generic styling class. | A new text field can make the locator ambiguous or receive the query instead. | Medium |
+| P04 | 10 | Selector | `button.btn-secondary` resolves to both Filters and Search. | Playwright throws a strict mode violation before searching. Verified live. | High |
+| P05 | 12 | Synchronization | A three-second sleep assumes search has finished. | Slow responses leave old products in view and fast runs waste time. | High |
+| P06 | 14 | Selector | `.card.first()` relies on an arbitrary item and a generic class. | A changed sort order or a new card can select a different product and still satisfy the badge check. | High |
+| P07 | 14–16 | Coverage | The script never identifies the opened product or its detail page. | A different product or a failed transition can go unnoticed until a later step. | High |
+| P08 | 16 | Synchronization | A two-second sleep substitutes for product readiness. | Slow transitions outlast the sleep and fast transitions still incur the delay. | Medium |
+| P09 | 17 | Selector | `#btn-add-to-cart` binds the test to a DOM implementation ID. | A rename can break the test while the feature remains available. | Medium |
+| P10 | 18 | Synchronization | A fixed two-second sleep guesses how long the cart update takes. | A slow update can leave the badge empty or stale at the check. | High |
+| P11 | 20 | Selector | `#lblCartCount` binds the assertion to a DOM implementation ID. | A markup refactor can break the locator even if the badge still works. | Medium |
+| P12 | 20–21 | Assertion | `textContent()` captures a one-time value for a synchronous assertion. | The check can read stale text during an asynchronous update. | High |
+| P13 | 17–21 | Coverage | The badge substitutes for validating the cart row and totals. | A wrong product, quantity, or charge can pass because the badge only reports a count. | High |
+| P14 | 6–22 | Coverage | The script covers no authenticated checkout or invoice confirmation. | Login, address, payment, and ordering failures would go undetected. | High |
+| P15 | 8–21 | Structure/Maintainability | Selectors, product input, and checks are embedded in a single recorded test without named steps. | When flows share UI, duplicated selectors and inputs can drift and failures are harder to locate. | Medium |
+| P16 | 9, 21 | Structure/Maintainability | The scenario relies on a hardcoded text search and unexplained expected count, with no fixture checking an exact in-stock product. | Catalog changes may silently change the selected item or cause a late, misleading failure. | Medium |
 
-**Result of running the initial script** (`npm run test:legacy`):
+**Result of running the initial script** (`npm run test:legacy`)
 
 ```text
-<paste the output summary here: passed / failed, error message>
+Running 1 test using 1 worker
+Error: locator.click: Error: strict mode violation: locator('button.btn-secondary') resolved to 2 elements
+  1) Filters — data-test="filters"
+  2) Search — data-test="search-submit"
+Failure at tests/legacy/initial-script.spec.ts:10
+1 failed
 ```
-
----
 
 ## Exercise 2 — Strategy and implementation (55%)
 
