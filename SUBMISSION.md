@@ -18,43 +18,46 @@
 
 ### 1.1 Test case design (20%)
 
-At least 2 TCs: one per requirement. Copy the block for each TC.
-
-#### TC01 — `<title>`
+#### TC01 — Search for Pliers and verify the cart
 
 | Field | Content |
 |---|---|
-| Requirement | `REQ-1 Search and cart` |
-| Objective | `<what behavior this TC validates and why it matters>` |
-| Type | `<positive / negative / edge>` |
-| Preconditions | `<required state before starting: user, empty cart, existing product…>` |
-| Test data | `<product, quantity, expected price and where that value comes from>` |
-| Postconditions | `<state the system is left in / cleanup needed>` |
+| Requirement | REQ-1 Search and cart |
+| Objective | Verify that the shopper finds the intended product and that the cart preserves its identity, quantity, and price. |
+| Type | Positive |
+| Preconditions | Fresh browser context with an empty cart. The catalog API returns one in-stock product named exactly Pliers. |
+| Test data | Search term and exact name `Pliers`, quantity `1`, USD unit price read from `GET /products/search?q=Pliers` for that exact name. |
+| Postconditions | No order is created. The browser context is closed, which discards the session's cart reference. |
 
-| # | Step (one action) | Expected result (exact and verifiable) |
+| # | Step | Expected result |
 |---|---|---|
-| 1 | `<action>` | `<result>` |
-| 2 | `<action>` | `<result>` |
-| 3 | `<action>` | `<result>` |
+| 1 | Open the store home page. | The search input is visible. |
+| 2 | Search for `Pliers`. | The result caption identifies `Pliers` and there is one link for the exact catalog product. |
+| 3 | Open the catalog product. | The product URL uses its catalog ID. The heading reads `Pliers`, the detail price matches the API, and the default quantity is `1`. |
+| 4 | Add the product to the cart. | The cart badge reads `1`. |
+| 5 | Open the cart. | The URL ends in `/checkout`. There is exactly one product row with title `Pliers`, quantity `1`, and the API-derived unit price. The line total and cart total equal that price. |
 
-#### TC02 — `<title>`
+#### TC02 — Complete checkout as a signed-in customer
 
 | Field | Content |
 |---|---|
-| Requirement | `REQ-2 Checkout` |
-| Objective | `<...>` |
-| Type | `<...>` |
-| Preconditions | `<...>` |
-| Test data | `<address, payment method, product…>` |
-| Postconditions | `<...>` |
+| Requirement | REQ-2 Checkout |
+| Objective | Verify that an authenticated customer can place an order and receive an invoice number. |
+| Type | Positive |
+| Preconditions | Fresh browser context, one in-stock Pliers product, and valid Toolshop demo customer credentials in `.env`. |
+| Test data | One Pliers item, simulated US billing address from `src/data/toolshop/checkout-data.ts`, and Cash on Delivery. |
+| Postconditions | Toolshop creates one demo invoice. The browser context is closed. The customer UI does not provide an invoice deletion action. |
 
-| # | Step (one action) | Expected result (exact and verifiable) |
+| # | Step | Expected result |
 |---|---|---|
-| 1 | `<action>` | `<result>` |
-| 2 | `<action>` | `<result>` |
-| 3 | `<action>` | `<result>` |
-
-<!-- Optional TC03+: negative or edge cases (e.g. quantity > 1, search with no results). -->
+| 1 | Add Pliers using the storefront and open the cart. | The checkout URL and one Pliers line are visible. |
+| 2 | Proceed from the cart. | The customer sign-in form is visible. |
+| 3 | Sign in using the configured account. | The wizard shows the signed-in message and enables the authenticated Continue button. |
+| 4 | Proceed to the billing address. | The billing address form is visible. |
+| 5 | Enter the simulated billing address. | The wizard enables Continue. |
+| 6 | Proceed to payment. | The payment method selection is visible. |
+| 7 | Select Cash on Delivery. | The payment action becomes available. |
+| 8 | Submit and complete the payment step. | Toolshop shows the order thank-you message and a non-empty invoice number. |
 
 ### 1.2 Initial script audit (25%)
 
